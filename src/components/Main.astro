@@ -1,0 +1,136 @@
+<canvas></canvas>
+
+<style>
+  canvas {
+    position: fixed;
+    top: 0;
+    left: 0;
+    background-color: #000;
+    width: 100%;
+    height: 100vh;
+    z-index: -1;
+  }
+</style>
+
+<script>
+  import { $ } from '@/utils/functions';
+  const canvas = $<HTMLCanvasElement>('canvas');
+  const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
+  let widthCanvas = (canvas.width = window.innerWidth);
+  let heightCanvas = (canvas.height = window.innerHeight);
+
+  let numOfParticles = 2000;
+  let mouse = {
+    x: undefined,
+    y: undefined
+  };
+
+  class Particle {
+    color: string;
+    x: number;
+    y: number;
+    size: number;
+    baseX: number;
+    baseY: number;
+    time: number;
+    ttl: number;
+    widthHalfCanvas: number;
+
+    constructor() {
+      this.color = '#fffa1d';
+      this.reset();
+    }
+
+    reset() {
+      this.x = getRandomInt(0, widthCanvas);
+      this.y = getRandomInt(heightCanvas * 1, heightCanvas * 1.4);
+      this.size = getRandomInt(2, 3);
+      this.baseX = this.x;
+      this.baseY = this.y;
+      this.time = 0;
+      this.ttl = getRandomInt(100, 300);
+      this.widthHalfCanvas = mouse.x ? mouse.x : getRandomInt(0, widthCanvas);
+    }
+
+    draw() {
+      ctx.fillStyle = this.color;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    update() {
+      if (this.time <= this.ttl) {
+        let progress = 1 - (this.ttl - this.time) / this.ttl;
+        this.y = this.baseY - this.baseY * easeOutQuad(progress);
+        this.x =
+          this.baseX +
+          (this.widthHalfCanvas - this.baseX) * easeOutElastic(progress);
+        this.time++;
+      } else {
+        this.reset();
+      }
+    }
+  }
+
+  let particlesArray: Particle[] = [];
+
+  function getRandomInt(min: number, max: number) {
+    return Math.floor(Math.random() * (max - min + 1)) + min;
+  }
+
+  function easeOutElastic(x: number): number {
+    const c4 = (2 * Math.PI) / 3;
+
+    return x === 0
+      ? 0
+      : x === 1
+        ? 1
+        : Math.pow(2, -10 * x) * Math.sin((x * 10 - 0.75) * c4) + 1;
+  }
+
+  function easeOutQuad(x: number): number {
+    return 1 - (1 - x) * (1 - x);
+  }
+
+  function reset() {
+    widthCanvas = canvas.width = window.innerWidth;
+    heightCanvas = canvas.height = window.innerHeight;
+    particlesArray = [];
+    for (let i = 0; i < numOfParticles; i++) {
+      particlesArray.push(new Particle());
+    }
+  }
+
+  function mouseMove(event: MouseEvent | TouchEvent) {
+    const { clientX, clientY } =
+      event instanceof MouseEvent ? event : event.touches[0];
+    mouse.x = clientX;
+    mouse.y = clientY;
+  }
+
+  function mouseOut() {
+    mouse.x = undefined;
+    mouse.y = undefined;
+  }
+
+  function drawCanvas() {
+    ctx.clearRect(0, 0, widthCanvas, heightCanvas);
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < particlesArray.length; i++) {
+      particlesArray[i].update();
+      particlesArray[i].draw();
+    }
+
+    requestAnimationFrame(drawCanvas);
+  }
+
+  reset();
+  drawCanvas();
+  window.addEventListener('resize', reset);
+  window.addEventListener('mousemove', mouseMove);
+  window.addEventListener('mouseout', mouseOut);
+  window.addEventListener('touchmove', mouseMove);
+  window.addEventListener('touchend', mouseOut);
+</script>
